@@ -58,6 +58,10 @@ api.interceptors.response.use(
         await refreshPromise
         return api(originalRequest)
       } catch (refreshError) {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('user')
+          window.dispatchEvent(new Event('auth:unauthorized'))
+        }
         return Promise.reject(refreshError)
       }
     }

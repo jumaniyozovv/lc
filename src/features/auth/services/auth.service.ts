@@ -1,45 +1,28 @@
 import api from '@/shared/lib/axios'
-import type { AuthResponse, User } from '@/features/auth/types/auth'
+import type { AuthResponse, LoginCredentials, RegisterCredentials, User } from '@/features/auth/types/auth'
 
-export const authService = {
-  async login(phone: string, password: string): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/api/auth/login', {
-      phone,
-      password,
-    })
+export async function login(login:LoginCredentials): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>('/api/auth/login', login)
     return response.data
-  },
+  }
 
-  async register(
-    phone: string,
-    password: string,
-    firstName: string,
-    lastName: string,
-    role?: 'ADMIN' | 'TEACHER'
-  ): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/api/auth/register', {
-      phone,
-      password,
-      firstName,
-      lastName,
-      role,
-    })
+ export async function register(register:RegisterCredentials): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>('/api/auth/register', register)
     return response.data
-  },
+  }
 
-  async refreshToken(): Promise<AuthResponse> {
+  export async function refreshToken(): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/api/auth/refresh')
     return response.data
-  },
+  }
 
-  async logout(): Promise<void> {
+ export async function logout(): Promise<void> {
     await api.post('/api/auth/logout')
-  },
+  }
 
-  async getMe(): Promise<{ success: boolean; user: User }> {
-    const response = await api.get<{ success: boolean; user: User }>(
+  export async function getMe(): Promise<AuthResponse> {
+    const response = await api.get<AuthResponse>(
       '/api/auth/me'
     )
     return response.data
-  },
-}
+  }

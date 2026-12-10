@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { authService, AuthError } from '@/backend/services/auth.service'
+import {  AuthError, login } from '@/backend/services/auth.service'
 import {
   ACCESS_TOKEN_MAX_AGE,
   REFRESH_TOKEN_MAX_AGE,
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const loginResult = await authService.login(phone, password)
+    const loginResult = await login({phone, password})
 
     const response = NextResponse.json({
       success: true,

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { authService } from '@/backend/services/auth.service'
 import type { User } from '@/backend/types/auth.types'
+import { login } from '@/backend/services/auth.service'
 
 // POST /api/auth/login - Login by phone number
 export async function POST(request: NextRequest) {
@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     const { phone, password } = body
 
     // Attempt login
-    const loginResult = await authService.login(phone, password)
+    const loginResult = await login({phone:phone, password:password})
 
     return NextResponse.json({
       user: loginResult.user,

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import {
   createContext,
@@ -7,88 +7,101 @@ import {
   useEffect,
   useCallback,
   ReactNode,
-} from 'react'
-import { useRouter } from 'next/navigation'
-import { authService } from '@/features/auth/services/auth.service'
-import type { User } from '@/features/auth/types/auth'
+} from "react";
+import { useRouter } from "next/navigation";
+import type {
+  AuthContextValue,
+  LoginCredentials,
+  UserSession,
+} from "@/features/auth/types/auth";
+import { useLogin, useLogout } from "@/features/auth/hooks/use-auth";
+import { getMe } from "@/features/auth/services/auth.service";
 
-export type UserSession = User
+export type { UserSession };
 
-type AuthContextValue = {
-  user: UserSession | null
-  isLoading: boolean
-  login: (phone: string, password: string) => Promise<void>
-  logout: () => Promise<void>
-  refreshUser: () => Promise<void>
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const useAuth = () => {
-  const context = useContext(AuthContext)
+  const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider')
+    throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context
-}
+  return context;
+};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<UserSession | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const router = useRouter()
+  const [user, setUser] = useState<UserSession | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+
+  const loginMutation = useLogin();
+  const logoutMutation = useLogout();
 
   const refreshUser = useCallback(async () => {
     try {
-      const data = await authService.getMe()
+      const data = await getMe();
       if (data.success && data.user) {
-        setUser(data.user)
-        localStorage.setItem('user', JSON.stringify(data.user))
-        return
+        setUser(data.user);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        return;
       }
-      setUser(null)
-      localStorage.removeItem('user')
+      setUser(null);
+      localStorage.removeItem("user");
     } catch {
-      setUser(null)
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('user')
+      setUser(null);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("user");
       }
     }
-  }, [])
+  }, []);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+      localStorage.removeItem("user");
+      router.replace("/login");
+    };
+
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+    };
+  }, [router]);
 
   useEffect(() => {
     const initAuth = async () => {
-      await refreshUser()
-      setIsLoading(false)
-    }
+      await refreshUser();
+      setIsLoading(false);
+    };
 
-    initAuth()
-  }, [refreshUser])
+    initAuth();
+  }, [refreshUser]);
 
-  const login = async (phone: string, password: string) => {
-    const data = await authService.login(phone, password)
+  const login = async (credentials: LoginCredentials): Promise<void> => {
+    const data = await loginMutation.mutateAsync(credentials);
 
-    if (data.success && data.user) {
-      setUser(data.user)
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('user', JSON.stringify(data.user))
+    if (data.user) {
+      setUser(data.user);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("user", JSON.stringify(data.user));
       }
-      router.push('/dashboard')
-    } else {
-      throw new Error(data.error || 'Login failed')
+      router.push("/dashboard");
     }
-  }
+  };
 
-  const logout = async () => {
+  const logout = async (): Promise<void> => {
     try {
-      await authService.logout()
+      await logoutMutation.mutateAsync();
+    } catch {
+      // Clear local session and redirect even if the API call fails
     } finally {
-      setUser(null)
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('user')
+      setUser(null);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("user");
       }
-      router.push('/login')
+      router.push("/login");
     }
-  }
+  };
 
   return (
     <AuthContext.Provider
@@ -96,7 +109,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     >
       {children}
     </AuthContext.Provider>
-  )
-}
+  );
+};
 
-export const AuthContextProvider = AuthProvider
+export const AuthContextProvider = AuthProvider;

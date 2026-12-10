@@ -1,4 +1,4 @@
-export type UserRoleType = 'ADMIN' | 'TEACHER'
+export type UserRoleType = 'ADMIN' | 'TEACHER' | 'STAFF' | 'STUDENT'
 
 export interface User {
   id: string
@@ -6,6 +6,14 @@ export interface User {
   firstName: string
   lastName: string
   role: UserRoleType
+  createdAt?: Date
+  updatedAt?: Date
+}
+
+export interface TokenPayload {
+  userId: string
+  role: UserRoleType
+  phone: string
 }
 
 export interface Tokens {
@@ -13,18 +21,12 @@ export interface Tokens {
   refreshToken: string
 }
 
-export interface LoginInput {
+export interface LoginCredentials {
   phone: string
   password: string
 }
 
-export interface LoginOutput {
-  user: User
-  accessToken: string
-  refreshToken: string
-}
-
-export interface RegisterInput {
+export interface RegisterCredentials {
   phone: string
   password: string
   firstName: string
@@ -32,22 +34,26 @@ export interface RegisterInput {
   role?: UserRoleType
 }
 
-export interface RegisterOutput {
-  user: User
-  accessToken: string
-  refreshToken: string
-}
-
 export interface RefreshTokenInput {
   refreshToken: string
 }
 
-export interface RefreshTokenOutput {
+export interface LogoutInput {
+  userId: string
+}
+
+export interface AuthResult {
   user: User
   accessToken: string
   refreshToken: string
 }
 
-export interface MeOutput {
-  user: User
+export interface StoreRefreshTokenInput {
+  userId: string
+  token: string
+}
+
+export interface ValidateRefreshTokenResult {
+  valid: boolean
+  payload?: TokenPayload
 }

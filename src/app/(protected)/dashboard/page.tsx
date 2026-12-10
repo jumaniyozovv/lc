@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAuth } from '@/features/auth/hooks/use-auth'
+import { useAuth } from '@/shared/providers/AuthProvider'
 
 export default function DashboardPage() {
   const { user, isLoading } = useAuth()

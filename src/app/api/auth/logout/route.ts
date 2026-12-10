@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { authService } from '@/backend/services/auth.service'
+import { logout } from '@/backend/services/auth.service'
 import { verifyAccessToken, verifyRefreshToken } from '@/backend/lib/jwt'
 import { COOKIE_OPTIONS } from '@/backend/config'
 
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (userId) {
-      await authService.logout(userId)
+    await logout({userId})
     }
 
     const response = NextResponse.json({

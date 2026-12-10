@@ -1,11 +1,15 @@
 import { redis } from '@/backend/lib/redis'
-import { verifyRefreshToken, type Payload } from '@/backend/lib/jwt'
+import { verifyRefreshToken } from '@/backend/lib/jwt'
 import { REFRESH_TOKEN_MAX_AGE } from '@/backend/config'
+import type {
+  StoreRefreshTokenInput,
+  ValidateRefreshTokenResult,
+} from '@/backend/types/auth.types'
 
-export async function storeRefreshToken(
-  userId: string,
-  token: string
-): Promise<void> {
+export async function storeRefreshToken({
+  userId,
+  token,
+}: StoreRefreshTokenInput): Promise<void> {
   await redis.set(`refresh_token:${userId}`, token, REFRESH_TOKEN_MAX_AGE)
 }
 
@@ -19,7 +23,7 @@ export async function removeRefreshToken(userId: string): Promise<void> {
 
 export async function validateRefreshToken(
   token: string
-): Promise<{ valid: boolean; payload?: Payload }> {
+): Promise<ValidateRefreshTokenResult> {
   try {
     const payload = verifyRefreshToken(token)
     const storedToken = await getRefreshToken(payload.userId)

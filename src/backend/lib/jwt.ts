@@ -1,12 +1,8 @@
 import jwt from 'jsonwebtoken'
 import { ACCESS_TOKEN_EXPIRES_IN, REFRESH_TOKEN_EXPIRES_IN } from '../config'
-import type { UserRoleType } from '@/backend/types/auth.types'
 
-export interface Payload {
-  userId: string
-  role: UserRoleType
-  phone: string
-}
+import type { TokenPayload } from '@/backend/types/auth.types'
+export type { TokenPayload as Payload }
 
 function getAccessSecret(): string {
   const secret = process.env.ACCESS_TOKEN_SECRET
@@ -24,7 +20,7 @@ function getRefreshSecret(): string {
   return secret
 }
 
-export function generateAccessToken(payload: Payload): string {
+export function generateAccessToken(payload: TokenPayload): string {
   return jwt.sign(
     {
       userId: payload.userId,
@@ -36,7 +32,7 @@ export function generateAccessToken(payload: Payload): string {
   )
 }
 
-export function generateRefreshToken(payload: Payload): string {
+export function generateRefreshToken(payload: TokenPayload): string {
   return jwt.sign(
     {
       userId: payload.userId,
@@ -48,10 +44,10 @@ export function generateRefreshToken(payload: Payload): string {
   )
 }
 
-export function verifyAccessToken(token: string): Payload {
-  return jwt.verify(token, getAccessSecret()) as Payload
+export function verifyAccessToken(token: string): TokenPayload {
+  return jwt.verify(token, getAccessSecret()) as TokenPayload
 }
 
-export function verifyRefreshToken(token: string): Payload {
-  return jwt.verify(token, getRefreshSecret()) as Payload
+export function verifyRefreshToken(token: string): TokenPayload {
+  return jwt.verify(token, getRefreshSecret()) as TokenPayload
 }

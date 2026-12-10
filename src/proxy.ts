@@ -1,26 +1,62 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from "next/server";
+import { verifyAccessToken, verifyRefreshToken } from "@/backend/lib/jwt";
+
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/groups",
+  "/students",
+  "/subjects",
+  "/users",
+];
+
+function isValidToken(fn: (t: string) => unknown, token?: string): boolean {
+  if (!token) return false;
+  try {
+    fn(token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Inside proxy(request):
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const { pathname } = request.nextUrl;
 
-  const accessToken = request.cookies.get('accessToken')?.value
-  const refreshToken = request.cookies.get('refreshToken')?.value
+  const accessToken = request.cookies.get("accessToken")?.value;
+  const refreshToken = request.cookies.get("refreshToken")?.value;
 
-  const isLoginPage = pathname === '/login'
-  const isProtected =
-    pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const hasValidAccess = isValidToken(verifyAccessToken, accessToken);
+  const hasValidRefresh = isValidToken(verifyRefreshToken, refreshToken);
+  const isAuthenticated = hasValidAccess || hasValidRefresh;
 
-  if (!accessToken && !refreshToken && isProtected) {
-    return NextResponse.redirect(new URL('/login', request.url))
+  const isLoginPage = pathname === "/login";
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+
+  if (!isAuthenticated && isProtected) {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    response.cookies.delete("accessToken");
+    response.cookies.delete("refreshToken");
+    return response;
   }
 
-  if (accessToken && isLoginPage) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+  if (isAuthenticated && isLoginPage) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  return NextResponse.next()
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/login', '/dashboard/:path*'],
-}
+  matcher: [
+    "/login",
+    "/dashboard/:path*",
+    "/groups/:path*",
+    "/students/:path*",
+    "/subjects/:path*",
+    "/users/:path*",
+  ],
+};

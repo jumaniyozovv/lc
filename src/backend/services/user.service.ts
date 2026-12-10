@@ -1,118 +1,177 @@
-import { prisma } from '@/backend/lib/prisma'
 import { hashPassword } from '@/backend/lib/password'
+import * as userRepo from '@/backend/repositories/user.repository'
 import type { User, UserRoleType } from '@/backend/types/auth.types'
+import type {
+  CreateUserInput,
+  PaginatedUsersResponse,
+  ServiceResponse,
+  UpdateUserInput,
+  UserFilters,
+} from '@/backend/types/user.types'
 
-export class UserService {
-  async getAllUsers(
-    filters: {
-      role?: UserRoleType
-      page?: number
-      limit?: number
-    } = {}
-  ): Promise<{ users: User[]; total: number; page: number; totalPages: number }> {
-    const page = filters.page || 1
-    const limit = filters.limit || 10
-    const skip = (page - 1) * limit
+const LOGIN_ROLES: UserRoleType[] = ['ADMIN', 'TEACHER']
 
-    const where = {
-      ...(filters.role && { role: filters.role }),
-    }
+export async function getAllUsers(
+  filters: UserFilters = {}
+): Promise<ServiceResponse<PaginatedUsersResponse>> {
+  const page = Math.max(1, Math.floor(Number(filters.page) || 1))
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(filters.limit) || 10)))
+  const skip = (page - 1) * limit
 
-    const [users, total] = await Promise.all([
-      prisma.user.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { firstName: 'asc' },
-      }),
-      prisma.user.count({ where }),
-    ])
+  const { users, total } = await userRepo.findManyPaginated({
+    skip,
+    take: limit,
+    search: filters.search,
+    role: filters.role,
+    loginAccessOnly: filters.loginAccessOnly,
+    sortBy: filters.sortBy || 'firstName',
+    sortOrder: filters.sortOrder || 'asc',
+  })
 
-    return {
-      users,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-    }
-  }
-
-  async getUserById(id: string): Promise<{ user: User | null; error?: string }> {
-    const user = await prisma.user.findUnique({
-      where: { id },
-    })
-
-    if (!user) {
-      return { user: null, error: 'User not found' }
-    }
-
-    return { user }
-  }
-
-  async createUser(data: {
-    phone: string
-    password: string
-    firstName: string
-    lastName: string
-    role?: UserRoleType
-  }): Promise<{ user: User | null; error?: string }> {
-    const existingUser = await prisma.user.findUnique({
-      where: { phone: data.phone },
-    })
-
-    if (existingUser) {
-      return { user: null, error: 'User with this phone number already exists' }
-    }
-
-    const passwordHash = await hashPassword(data.password)
-    const userCount = await prisma.user.count()
-    const role: UserRoleType = userCount === 0 ? 'ADMIN' : data.role || 'TEACHER'
-
-    const user = await prisma.user.create({
-      data: {
-        phone: data.phone,
-        passwordHash,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        role,
-      },
-    })
-
-    return { user }
-  }
-
-  async updateUser(
-    id: string,
+  return {
+    success: true,
+    statusCode: 200,
     data: {
-      phone?: string
-      firstName?: string
-      lastName?: string
-      role?: UserRoleType
-    }
-  ): Promise<{ user: User | null; error?: string }> {
-    if (data.phone) {
-      const existingUser = await prisma.user.findUnique({
-        where: { phone: data.phone },
-      })
-
-      if (existingUser && existingUser.id !== id) {
-        return { user: null, error: 'User with this phone number already exists' }
-      }
-    }
-
-    const user = await prisma.user.update({
-      where: { id },
-      data,
-    })
-
-    return { user }
-  }
-
-  async deleteUser(id: string): Promise<{ success: boolean; error?: string }> {
-    await prisma.user.delete({
-      where: { id },
-    })
-    return { success: true }
+      data: users,
+      total,
+    },
   }
 }
 
-export const userService = new UserService()
+export async function getUserById(id: string): Promise<ServiceResponse<User>> {
+  const user = await userRepo.findUserById(id)
+
+  if (!user) {
+    return { success: false, statusCode: 404, error: 'User not found' }
+  }
+
+  return {
+    success: true,
+    statusCode: 200,
+    data: user,
+  }
+}
+
+export async function createUser(
+  data: CreateUserInput
+): Promise<ServiceResponse<User>> {
+  const existingUser = await userRepo.findUserByPhone(data.phone)
+  if (existingUser) {
+    return {
+      success: false,
+      statusCode: 409,
+      error: 'User with this phone number already exists',
+    }
+  }
+
+  const userCount = await userRepo.countUsers()
+  const role: UserRoleType = userCount === 0 ? 'ADMIN' : data.role || 'TEACHER'
+  const requiresPassword = LOGIN_ROLES.includes(role)
+
+  if (requiresPassword && !data.password) {
+    return {
+      success: false,
+      statusCode: 400,
+      error: 'Password is required for Admin and Teacher accounts',
+    }
+  }
+
+  const passwordHash =
+    requiresPassword && data.password ? await hashPassword(data.password) : null
+
+const created = await userRepo.createUserRecord({
+    phone: data.phone,
+    passwordHash,
+    firstName: data.firstName,
+    lastName: data.lastName,
+    role,
+    dateOfBirth: data.dateOfBirth,
+    address: data.address,
+    specialization: data.specialization,
+    qualification: data.qualification,
+    position: data.position,
+    email: data.email,
+    status: data.status,
+    guardianName: data.guardianName,
+    guardianPhone: data.guardianPhone,
+  })
+
+  return {
+    success: true,
+    statusCode: 201,
+    message: 'User created successfully',
+    data: created,
+  }
+}
+
+export async function updateUser(
+  id: string,
+  data: UpdateUserInput
+): Promise<ServiceResponse<User>> {
+  const existingUser = await userRepo.findUserById(id)
+  if (!existingUser) {
+    return { success: false, statusCode: 404, error: 'User not found' }
+  }
+
+  if (data.phone && data.phone !== existingUser.phone) {
+    const phoneOwner = await userRepo.findUserByPhone(data.phone)
+    if (phoneOwner && phoneOwner.id !== id) {
+      return {
+        success: false,
+        statusCode: 409,
+        error: 'User with this phone number already exists',
+      }
+    }
+  }
+
+  const nextRole = data.role ?? existingUser.role
+  const allowsLogin = LOGIN_ROLES.includes(nextRole)
+  let nextPasswordHash: string | null | undefined
+
+  if (!allowsLogin) {
+    nextPasswordHash = null
+  } else if (data.password) {
+    nextPasswordHash = await hashPassword(data.password)
+  }
+
+const updated = await userRepo.updateUserRecord(id, {
+    targetRole: nextRole,
+    ...(data.phone !== undefined && { phone: data.phone }),
+    ...(data.firstName !== undefined && { firstName: data.firstName }),
+    ...(data.lastName !== undefined && { lastName: data.lastName }),
+    ...(data.role !== undefined && { role: data.role }),
+    ...(nextPasswordHash !== undefined && { passwordHash: nextPasswordHash }),
+    specialization: data?.specialization,
+    qualification: data.qualification,
+    position: data.position,
+    email: data.email,
+    dateOfBirth: data.dateOfBirth,
+    address: data.address,
+    status: data.status,
+    guardianName: data.guardianName,
+    guardianPhone: data.guardianPhone,
+  })
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: 'User updated successfully',
+    data: updated,
+  }
+}
+
+export async function deleteUser(id: string): Promise<ServiceResponse<{ id: string }>> {
+  const existingUser = await userRepo.findUserById(id)
+  if (!existingUser) {
+    return { success: false, statusCode: 404, error: 'User not found' }
+  }
+
+  await userRepo.deleteUserRecord(id)
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: 'User deleted successfully',
+    data: { id },
+  }
+}
