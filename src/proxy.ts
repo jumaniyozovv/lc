@@ -7,6 +7,8 @@ const PROTECTED_PREFIXES = [
   "/students",
   "/subjects",
   "/users",
+  "/attendance",
+  "/schedule"
 ];
 
 function isValidToken(fn: (t: string) => unknown, token?: string): boolean {

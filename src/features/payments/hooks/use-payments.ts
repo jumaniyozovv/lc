@@ -18,11 +18,11 @@ export function useRecordPayment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: CreatePaymentPayload) =>
-      create(payload),
+    mutationFn: (payload: CreatePaymentPayload) => create(payload),
     onSuccess: (res) => {
       toast.success(res.message || "Payment recorded");
       queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
     onError: (err) => {
       toast.error(getErrorMessage(err, "Failed to record payment"));
@@ -44,6 +44,7 @@ export function useUpdatePayment() {
     onSuccess: (res) => {
       toast.success(res.message || "Payment updated");
       queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
     onError: (err) => {
       toast.error(getErrorMessage(err, "Failed to update payment"));
@@ -59,6 +60,7 @@ export function useDeletePayment() {
     onSuccess: (res) => {
       toast.success(res.message || "Payment deleted");
       queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
     onError: (err) => {
       toast.error(getErrorMessage(err, "Failed to delete payment"));

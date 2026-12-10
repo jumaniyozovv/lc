@@ -21,7 +21,7 @@ export function MainLayout({
       <AppSidebar />
       <SidebarInset className='bg-card rounded-2xl border min-h-0 min-w-0 overflow-hidden'>
         <TopNavbar />
-        <div className="flex flex-1 flex-col p-3">
+        <div className="flex flex-1 flex-col p-3 overflow-auto">
           {children}
         </div>
       </SidebarInset>
