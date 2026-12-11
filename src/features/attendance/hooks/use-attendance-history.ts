@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useTeacherOptions } from "@/features/groups/hooks/use-groups";
+import {
+  useGroups,
+  useTeacherOptions,
+} from "@/features/groups/hooks/use-groups";
 import { useGroupOptions } from "@/features/schedules/hooks/use-schedule";
 import { useDisclosure } from "@/hooks/use-disclosure";
 import { useAttendanceHistory } from "@/features/attendance/hooks/use-attendance";
@@ -27,7 +30,7 @@ export function useAttendanceHistoryTable(fixedGroupId?: string) {
     limit,
   });
 
-  const { data: groups = [] } = useGroupOptions();
+  const { data: groupsRes } = useGroups({ page: 1, limit: 1000 });
   const { data: teachers = [] } = useTeacherOptions();
 
   const handleGroupChange = (val: string) => {
@@ -59,7 +62,7 @@ export function useAttendanceHistoryTable(fixedGroupId?: string) {
     items: historyQuery.data?.data ?? [],
     total: historyQuery.data?.total ?? 0,
     isLoading: historyQuery.isLoading,
-    groups,
+    groups: groupsRes?.data ?? [],
     teachers,
     groupId,
     teacherId,

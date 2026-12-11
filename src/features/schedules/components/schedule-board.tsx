@@ -16,6 +16,8 @@ import { ScheduleSlotCard } from "./schedule-slot-card";
 import { CreateScheduleModal } from "./actions/create-schedule-modal";
 import { EditScheduleModal } from "./actions/edit-schedule-modal";
 import { DeleteScheduleModal } from "./actions/delete-schedule-modal";
+import { Group } from "@/features/groups/types";
+// import { Group } from "@prisma/client";
 
 export function SchedulesBoard({ fixedGroupId }: { fixedGroupId?: string }) {
   const {

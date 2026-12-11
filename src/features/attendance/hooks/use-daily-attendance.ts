@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useTeacherOptions } from "@/features/groups/hooks/use-groups";
-import { useGroupOptions } from "@/features/schedules/hooks/use-schedule";
+import {
+  useGroups,
+  useTeacherOptions,
+} from "@/features/groups/hooks/use-groups";
 import { useDisclosure } from "@/hooks/use-disclosure";
 import {
   useDailyClasses,
@@ -52,7 +54,7 @@ export function useDailyAttendance(fixedGroupId?: string) {
   const sessionQuery = useSessionDetail(selectedSessionId);
   const openSessionMutation = useOpenOrCreateSession();
 
-  const { data: groups = [] } = useGroupOptions();
+  const { data: groupsRes } = useGroups({ page: 1, limit: 1000 });
   const { data: teachers = [] } = useTeacherOptions();
 
   const handleDateChange = (nextDate: string) => {
@@ -91,7 +93,7 @@ export function useDailyAttendance(fixedGroupId?: string) {
     isLoadingClasses: dailyQuery.isLoading,
     activeSession: sessionQuery.data ?? null,
     isLoadingSession: sessionQuery.isLoading || openSessionMutation.isPending,
-    groups,
+    groups: groupsRes?.data ?? [],
     teachers,
     extraSessionModal,
     deleteSessionModal,

@@ -57,8 +57,8 @@ export function usePaymentsTable(fixedGroupId?: string) {
 
   const groupsQuery = useQuery({
     queryKey: ["groups", "options"],
-    queryFn: () =>
-      getGroups({
+    queryFn: async () =>{
+      const res =await getGroups({
         page: 1,
         limit: 100,
         search: "",
@@ -66,7 +66,9 @@ export function usePaymentsTable(fixedGroupId?: string) {
         subjectId: "",
         sortBy: "name",
         sortOrder: "asc",
-      }),
+      })
+      return res.data
+    },
     enabled: !fixedGroupId,
   });
 
@@ -111,7 +113,7 @@ export function usePaymentsTable(fixedGroupId?: string) {
       partialCount: 0,
       unpaidCount: 0,
     },
-    groups: groupsQuery.data?.data ?? [],
+    groups: groupsQuery.data ?? [],
     isLoading: paymentsQuery.isLoading,
     isFetching: paymentsQuery.isFetching,
     periodMonth,

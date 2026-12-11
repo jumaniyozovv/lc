@@ -1,7 +1,7 @@
 // features/schedules/hooks/use-schedules-board.ts
 "use client"
 import { useMemo, useState } from "react";
-import { useTeacherOptions } from "@/features/groups/hooks/use-groups";
+import { useGroups, useTeacherOptions } from "@/features/groups/hooks/use-groups";
 import { useRooms } from "@/features/rooms/hooks/use-rooms";
 import { useDisclosure } from "@/hooks/use-disclosure";
 import type {
@@ -9,8 +9,8 @@ import type {
   Schedule,
   ScheduleFilters,
 } from "../types";
-import { useGroupOptions, useSchedules } from "./use-schedule";
 import { WEEK_DAYS } from "./utils";
+import { useSchedules } from "./use-schedule";
 
 export function useSchedulesBoard(fixedGroupId?: string) {
   const [filters, setFilters] = useState<ScheduleFilters>({
@@ -29,7 +29,8 @@ export function useSchedulesBoard(fixedGroupId?: string) {
     ...filters,
     ...(fixedGroupId && { groupId: fixedGroupId }),
   });
-  const { data: groups = [] } = useGroupOptions();
+  const { data: groupsRes } = useGroups({page:1,limit:1000});
+  const groups = groupsRes?.data?? []
   const { data: teachers = [] } = useTeacherOptions();
   const { data: roomsRes } = useRooms({ page: 1, limit: 100 });
 
